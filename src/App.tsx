@@ -13,6 +13,7 @@ import { useMe } from './js/react-query/RosterQuery';
 const Activity = lazy(() => import('./js/pages/Activity'));
 const CapturePage = lazy(() => import('./js/pages/CapturePage'));
 const ElectionPage = lazy(() => import('./js/pages/ElectionPage'));
+const MappingPage = lazy(() => import('./js/pages/MappingPage'));
 const Overview = lazy(() => import('./js/pages/Overview'));
 const RunPage = lazy(() => import('./js/pages/RunPage'));
 const StatePage = lazy(() => import('./js/pages/StatePage'));
@@ -33,6 +34,7 @@ function App () {
             <Route path="/" element={<Overview />} />
             <Route path="/activity" element={<Activity />} />
             <Route path="/retrieves/:id" element={<CapturePage />} />
+            <Route path="/retrieves/:id/mapping" element={<MappingPage />} />
             <Route path="/runs/:id" element={<RunPage />} />
             <Route path="/states/:code" element={<StatePage />} />
             <Route path="/states/:code/elections/:key" element={<ElectionPage />} />

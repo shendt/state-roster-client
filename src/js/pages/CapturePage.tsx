@@ -1,7 +1,7 @@
 import { Box, Button, Link, Paper, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
 import { type ReactNode } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { renderLog } from '../common/utils/logging';
 import numberWithCommas from '../common/utils/numberWithCommas';
 import { setShowStartRunModal } from '../components/Navigation/AppModals';
@@ -35,6 +35,7 @@ function savedData (filesPresent: boolean, hasPayload: boolean): ReactNode {
 export default function CapturePage () {
   renderLog('CapturePage');
   const { id = '' } = useParams();
+  const navigate = useNavigate();
   const detail = useApi<CaptureDetail>(`/captures/${id}`, (data) => (data?.capture.status === 'running' ? 2000 : false));
   if (!detail.data) return <Pending query={detail} />;
 
@@ -47,7 +48,12 @@ export default function CapturePage () {
       <PageHeader
         crumbs={[['National – US States', '/'], [c.stateCode, `/states/${c.stateCode}`]]}
         title={<>Retrieve {c.captureId} <StatusText status={c.status} /></>}
-        actions={canNormalize && <Button variant="contained" size="large" onClick={() => setShowStartRunModal(true, { stateCode: c.stateCode, normalizeCaptureId: c.captureId })}>Normalize this retrieve</Button>}
+        actions={canNormalize && (
+          <>
+            <Button variant="outlined" size="large" onClick={() => navigate(`/retrieves/${c.captureId}/mapping`)}>Map columns</Button>
+            <Button variant="contained" size="large" onClick={() => setShowStartRunModal(true, { stateCode: c.stateCode, normalizeCaptureId: c.captureId })}>Normalize this retrieve</Button>
+          </>
+        )}
       />
 
       <Paper variant="outlined" sx={{ p: 2.5 }}>

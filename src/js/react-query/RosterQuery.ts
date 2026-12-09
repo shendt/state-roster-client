@@ -3,7 +3,7 @@
 // The API answers 401 to anyone not signed in, and any 401 shows the sign-in form again.
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { httpLog } from '../common/utils/logging';
-import type { Job, Me, RegionUrl, Ruleset, SampleResult, SaveRuleset, SaveUrl, StartJob, TryRuleset } from './apiTypes';
+import type { Job, Me, PreviewData, RegionUrl, RowFilter, Ruleset, SampleResult, SaveRuleset, SaveUrl, StartJob, TargetColumnMapping, TryRuleset } from './apiTypes';
 import queryClient from './queryClient';
 
 const ME = ['/me'];
@@ -100,3 +100,17 @@ export const setRulesetActive = (rulesetId: number, isActive: boolean) => send<R
 
 /** Replaces a saved ruleset's name, description and steps. */
 export const updateRuleset = (rulesetId: number, request: SaveRuleset) => send<Ruleset>('PUT', `/rulesets/${rulesetId}`, request);
+
+/** Sends a POST. Rejects with the API's reason when the request is refused. */
+export const post = <T, >(path: string, request: unknown) => send<T>('POST', path, request);
+
+/** Runs a mapping, saved or not, over a page of one of a retrieve's tables. Refetches whenever the mapping or its filters change. */
+export function usePreview (columns: TargetColumnMapping[] | null, captureId: number, table: string, offset: number, limit: number, filters: RowFilter[] = []) {
+  const request = { columns, filters, captureId, table, offset, limit };
+  return useQuery<PreviewData, Error>({
+    queryKey: ['preview', request],
+    queryFn: () => post<PreviewData>('/preview', request),
+    placeholderData: keepPreviousData,
+    enabled: columns !== null && table !== '',
+  });
+}

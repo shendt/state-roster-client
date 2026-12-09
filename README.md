@@ -64,7 +64,7 @@ The folders follow WeVote's [WebApp](../WebApp) and [weconnect-client](../weconn
 | `src/js/components/Style/consoleTheme.ts` | Material UI theme |
 | `src/js/contexts/StartRunContext.tsx` | Lets any page open the "Start a run" dialog |
 | `src/js/pages/` | One file per route |
-| `src/js/react-query/` | `RosterQuery.ts` (`useApi`, the polling fetch hook, `startJob`, and the URL edits `saveUrl`, `deleteUrl` and `revertUrl`) and `apiTypes.ts` (response types) |
+| `src/js/react-query/` | `RosterQuery.ts` (`useApi`, the polling fetch hook, `startJob`, the URL edits `saveUrl`, `deleteUrl` and `revertUrl`, and the mapping screen's `post` and `usePreview`) and `apiTypes.ts` (response types) |
 | `src/js/utils/` | Formatting and run helpers |
 | `src/js/config-template.js` | Template for `config.js` |
 | `node/initialSteps.js` | Creates `config.js` before dev and build |
@@ -86,4 +86,5 @@ Only the files the console imports get built. Today those are `utils/logging.js`
 | `/states/:code/elections/:key` | `ElectionPage` |
 | `/runs/:id` | `RunPage` |
 | `/retrieves/:id` | `CapturePage`. The console calls a capture a "retrieve". |
+| `/retrieves/:id/mapping` | `MappingPage`: header mapping. Matches the retrieve's extracted tables to WeVote's candidate fields and saves the result as a version of the state's header map, with row filters for which rows are candidates. Opened from "Map columns" on the retrieve. |
 | `/activity` | `Activity`: recent jobs, retrieves and runs |

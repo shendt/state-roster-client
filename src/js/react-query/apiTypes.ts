@@ -107,3 +107,50 @@ export interface TryRuleset { steps: TransformStep[]; samples: string[] }
 export interface SampleResult { value: string | null; error: string | null }
 
 export interface Me { userName: string }
+
+// Column mapping (MappingApi.cs). A retrieve's tables are its saved files as the source has them.
+export interface SourceTableFetch { seq: number; url: string; keys: Record<string, string> }
+
+export interface SourceTable {
+  name: string; role: string; part: string | null; format: string; fetches: SourceTableFetch[];
+  columns: string[]; rowCount: number; offset: number; rows: (string | null)[][];
+}
+
+export interface CaptureTables { captureId: number; stateCode: string; tables: SourceTable[] }
+
+export interface TargetField { name: string; required: boolean }
+
+export interface MappingInput {
+  kind: 'column' | 'manual'; sourceTable: string | null; sourceColumn: string | null; manualValue: string | null;
+  rulesetIds: number[];
+}
+
+/** rulesetIds run in order: each input's on that input, then the target's on all inputs. Values left over are joined with no separator. */
+export interface TargetColumnMapping { targetColumn: string; inputs: MappingInput[]; rulesetIds: number[] }
+export interface IgnoredColumn { sourceTable: string | null; sourceColumn: string }
+
+/** Keeps a row only when its cell in sourceColumn passes the test. Tables without the column are not filtered. */
+export interface RowFilter { sourceTable: string | null; sourceColumn: string; operator: string; value: string | null }
+export interface RowFilterOperator { name: string; summary: string; needsValue: boolean }
+
+export interface MappingGroup {
+  mappingGroupId: number; name: string; stateCode: string; year: number | null; electionType: string | null;
+  party: string | null; description: string | null; createdAt: string; updatedAt: string; latestVersion: number | null;
+}
+
+export interface MappingVersion {
+  mappingVersionId: number; mappingGroupId: number; version: number; captureId: number | null;
+  savedBy: string; note: string | null; createdAt: string;
+}
+
+export interface MappingSnapshot { version: MappingVersion | null; columns: TargetColumnMapping[]; ignored: IgnoredColumn[]; filters: RowFilter[] }
+
+export interface NewMappingGroup { name: string; stateCode: string; year: number | null; electionType: string | null; party: string | null; description: string | null }
+
+export interface SaveMappingVersion {
+  captureId: number | null; savedBy: string; note: string | null; columns: TargetColumnMapping[]; ignored: IgnoredColumn[]; filters: RowFilter[];
+}
+
+export interface PreviewCell { targetColumn: string; value: string | null; error: string | null }
+/** kept[i] is false when the row filters drop rows[i]; keptCount counts the rows they keep in the whole table. */
+export interface PreviewData { table: string; rowCount: number; keptCount: number; offset: number; rows: PreviewCell[][]; kept: boolean[] }
