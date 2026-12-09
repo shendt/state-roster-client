@@ -1,10 +1,11 @@
 import { Box, FormControl, Link, MenuItem, Paper, Select, Tab, Table, TableBody, TableCell, TableHead, TableRow, Tabs, Typography } from '@mui/material';
 import { useState } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { useParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 import { renderLog } from '../common/utils/logging';
 import numberWithCommas from '../common/utils/numberWithCommas';
 import RunCandidates from '../components/Run/RunCandidates';
+import RunChanges from '../components/Run/RunChanges';
 import RunCountyBallots from '../components/Run/RunCountyBallots';
 import RunMeasures from '../components/Run/RunMeasures';
 import { mono } from '../components/Style/textStyles';
@@ -22,12 +23,15 @@ import { useApi } from '../react-query/RosterQuery';
 import { electionKey, runType } from '../utils/runUtils';
 import { minuteOf } from '../utils/timeAndSizeFormat';
 
-type TabKey = 'candidates' | 'measures' | 'ballots' | 'sources' | 'log';
+type TabKey = 'candidates' | 'measures' | 'ballots' | 'changes' | 'sources' | 'log';
+const TABS: TabKey[] = ['candidates', 'measures', 'ballots', 'changes', 'sources', 'log'];
 
 export default function RunPage () {
   renderLog('RunPage');
   const { id = '' } = useParams();
-  const [tab, setTab] = useState<TabKey>('candidates');
+  // ?tab=changes opens a tab other than Candidates, so a link can lead straight to it.
+  const [search] = useSearchParams();
+  const [tab, setTab] = useState<TabKey>(() => TABS.find((t) => t === search.get('tab')) ?? 'candidates');
   const [county, setCounty] = useState('');
   const detail = useApi<RunDetail>(`/runs/${id}`);
   const ballots = useApi<CountyBallot[]>(`/runs/${id}/county-ballots`);
@@ -63,6 +67,7 @@ export default function RunPage () {
         <Tab value="candidates" label={`Candidates ${numberWithCommas(r.candidateCount)}`} />
         <Tab value="measures" label={`Measures ${numberWithCommas(r.measureCount)}`} />
         <Tab value="ballots" label={`County ballots ${numberWithCommas(r.countyBallotCount)}`} />
+        <Tab value="changes" label="Changes" />
         <Tab value="sources" label={`Gaps ${p.gaps.length} and sources`} />
         <Tab value="log" label="Log" />
       </Tabs>
@@ -81,6 +86,8 @@ export default function RunPage () {
       {tab === 'candidates' && <RunCandidates key={county} runId={r.runId} county={county} />}
       {tab === 'measures' && <RunMeasures key={county} runId={r.runId} county={county} />}
       {tab === 'ballots' && (!ballots.data ? <Pending query={ballots} /> : <RunCountyBallots ballots={counties} onPick={(c) => { setCounty(c); setTab('candidates'); }} />)}
+
+      {tab === 'changes' && <RunChanges key={r.runId} runId={r.runId} />}
 
       {tab === 'sources' && (
         <>

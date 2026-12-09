@@ -34,13 +34,13 @@ export default function ElectionPage () {
       <Typography color="text.secondary" sx={{ mt: -2, mb: 3 }}>{latest.electionName}. Source election id {latest.sourceElectionId || 'none'}.</Typography>
 
       <Typography variant="h2">Run history</Typography>
-      <Typography color="text.secondary" sx={{ mb: 1.5 }}>Each normalization stores a new run and never changes an old one. Changes are against the run before it.</Typography>
+      <Typography color="text.secondary" sx={{ mb: 1.5 }}>Each normalization stores a new run and never changes an old one. Counts change against the run before it, and Changes lists the candidates and measures added, removed or changed.</Typography>
       <Box sx={{ overflowX: 'auto' }}>
         <Table>
           <TableHead>
             <TableRow>
               <TableCell>Run</TableCell><TableCell>Run Type</TableCell><TableCell>Date Created</TableCell><TableCell>From</TableCell>
-              <TableCell align="right">Candidates</TableCell><TableCell align="right">Measures</TableCell><TableCell align="right">County ballots</TableCell><TableCell align="right">Gaps</TableCell>
+              <TableCell align="right">Candidates</TableCell><TableCell align="right">Measures</TableCell><TableCell align="right">County ballots</TableCell><TableCell align="right">Gaps</TableCell><TableCell>Changes</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -57,6 +57,7 @@ export default function ElectionPage () {
                   <RunCountDelta value={r.measureCount} previous={before?.measureCount} />
                   <RunCountDelta value={r.countyBallotCount} previous={before?.countyBallotCount} />
                   <TableCell align="right">{p?.gaps.length ?? ''}</TableCell>
+                  <TableCell>{before && <To to={`/runs/${r.runId}?tab=changes`}>Since run {before.runId}</To>}</TableCell>
                 </TableRow>
               );
             })}

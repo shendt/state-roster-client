@@ -55,6 +55,26 @@ export interface StateDetail {
 }
 export interface CaptureDetail { capture: Capture; fetches: Fetch[]; passes: Pass[]; runs: Run[] }
 export interface RunDetail { run: Run; pass: Pass }
+// What changed in an election between two of its runs (RunChanges in the pipeline). Rows are matched by the
+// source's own id when it has one, otherwise by what identifies them in the source.
+export interface ComparedCandidate {
+  office: string; district: string | null; county: string | null; name: string; party: string | null; status: string | null;
+  sourceCandidateId: string | null; filingDate: string | null; email: string | null; phone: string | null; website: string | null;
+  occupation: string | null; mailingAddressLine: string | null; mailingCity: string | null; mailingZip: string | null; ocdDivisionId: string | null;
+}
+export interface ComparedMeasure {
+  measureId: string; title: string | null; summary: string | null; fullTextUrl: string | null;
+  jurisdiction: string; county: string | null; ocdDivisionId: string | null;
+}
+export interface FieldChange { field: string; before: string | null; after: string | null }
+export interface Changed<T> { before: T; after: T; fields: FieldChange[] }
+export interface Changes<T> { added: T[]; removed: T[]; changed: Changed<T>[]; unchanged: number }
+
+/** Against is the run compared with, null for an election's first run. Earlier lists every run that could be. */
+export interface RunChangesData {
+  run: Run; against: Run | null; earlier: Run[];
+  candidates: Changes<ComparedCandidate> | null; measures: Changes<ComparedMeasure> | null;
+}
 export interface ActivityData { captures: Capture[]; passes: Pass[]; runs: Run[] }
 
 export interface Job {
