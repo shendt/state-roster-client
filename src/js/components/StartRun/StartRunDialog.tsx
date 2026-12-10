@@ -1,12 +1,14 @@
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, FormControlLabel, FormLabel, InputLabel, MenuItem, Radio, RadioGroup, Select, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Dialog, DialogContent, FormControl, FormControlLabel, FormLabel, InputLabel, MenuItem, Radio, RadioGroup, Select, TextField, Typography } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
+import styled from 'styled-components';
 import { renderLog } from '../../common/utils/logging';
 import type { Election, RunKind, StateDetail, StateSummary } from '../../react-query/apiTypes';
 import { startJob, useApi } from '../../react-query/RosterQuery';
 import { kindLabel } from '../../utils/runUtils';
 import { ago, bytes } from '../../utils/timeAndSizeFormat';
+import { ModalFooter, ModalTitle } from '../Style/dialogStyles';
 import Pending from '../Widgets/Pending';
 
 const KINDS: [RunKind, string][] = [
@@ -24,10 +26,10 @@ function ChosenElections ({ captureId, electionIds, onClear }: { captureId: numb
   const elections = useApi<Election[]>(`/captures/${captureId}/elections`);
   const chosen = (elections.data ?? []).filter((e) => electionIds.includes(e.electionId));
   return (
-    <Alert severity="info" sx={{ ml: 4, mt: 1.5 }} action={<Button color="inherit" size="small" onClick={() => onClear()}>Use all</Button>}>
+    <ChosenAlert severity="info" action={<Button color="inherit" size="small" onClick={() => onClear()}>Use all</Button>}>
       Only {electionIds.length === 1 ? 'this election' : `these ${electionIds.length} elections`}:
-      {!elections.data ? <Pending query={elections} /> : chosen.map((e) => <Box key={e.electionId} sx={{ fontSize: '0.85rem' }}>{e.electionDate} {e.electionName}</Box>)}
-    </Alert>
+      {!elections.data ? <Pending query={elections} /> : chosen.map((e) => <ChosenElection key={e.electionId}>{e.electionDate} {e.electionName}</ChosenElection>)}
+    </ChosenAlert>
   );
 }
 
@@ -79,7 +81,7 @@ export default function StartRunDialog ({ preset, onClose }: { preset: StartRunP
 
   return (
     <Dialog open onClose={onClose} maxWidth="sm" fullWidth slotProps={{ paper: { component: 'form', onSubmit: submit } as never }}>
-      <DialogTitle sx={{ color: 'secondary.main', fontWeight: 500, fontSize: '1.4rem' }}>Start a run</DialogTitle>
+      <ModalTitle>Start a run</ModalTitle>
       <DialogContent>
         {!states.data ? <Pending query={states} /> : (
           <>
@@ -140,10 +142,19 @@ slotProps={{ inputLabel: { shrink: true } }}
           </>
         )}
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2.5 }}>
+      <ModalFooter>
         <Button type="submit" variant="contained" disabled={blocked}>{sending ? 'Starting…' : 'Start'}</Button>
         <Button onClick={onClose}>Cancel</Button>
-      </DialogActions>
+      </ModalFooter>
     </Dialog>
   );
 }
+
+const ChosenAlert = styled(Alert)`
+  margin-left: 32px;
+  margin-top: 12px;
+`;
+
+const ChosenElection = styled('div')`
+  font-size: 0.85rem;
+`;

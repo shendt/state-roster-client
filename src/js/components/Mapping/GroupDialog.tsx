@@ -1,8 +1,9 @@
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Dialog, DialogContent, TextField, Typography } from '@mui/material';
 import { useState, type FormEvent } from 'react';
 import { renderLog } from '../../common/utils/logging';
 import type { MappingGroup, NewMappingGroup } from '../../react-query/apiTypes';
 import { post } from '../../react-query/RosterQuery';
+import { ModalFooter, ModalTitle } from '../Style/dialogStyles';
 
 /** Creates a header map (a mapping group) for a state. It has no versions until the first save. */
 export default function GroupDialog ({ stateCode, year, onCreated, onClose }: { stateCode: string; year: number; onCreated: (group: MappingGroup) => void; onClose: () => void }) {
@@ -37,7 +38,7 @@ export default function GroupDialog ({ stateCode, year, onCreated, onClose }: { 
 
   return (
     <Dialog open onClose={onClose} maxWidth="sm" fullWidth slotProps={{ paper: { component: 'form', onSubmit: submit } as never }}>
-      <DialogTitle sx={{ color: 'secondary.main', fontWeight: 500, fontSize: '1.4rem' }}>New header map for {stateCode}</DialogTitle>
+      <ModalTitle>New header map for {stateCode}</ModalTitle>
       <DialogContent>
         <Typography color="text.secondary" sx={{ fontSize: '0.85rem', mb: 2 }}>
           A header map holds one state&apos;s column mapping and its saved versions. Most states need one. Make another only when a source changes shape, for example by election type or party.
@@ -51,10 +52,10 @@ export default function GroupDialog ({ stateCode, year, onCreated, onClose }: { 
         <TextField label="Description (optional)" value={description} onChange={(e) => setDescription(e.target.value)} fullWidth multiline minRows={2} sx={{ mt: 2 }} />
         {refusal && <Alert severity="error" sx={{ mt: 2 }}>{refusal}</Alert>}
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2.5 }}>
+      <ModalFooter>
         <Button type="submit" variant="contained" disabled={sending || name.trim() === ''}>{sending ? 'Creating…' : 'Create'}</Button>
         <Button onClick={onClose}>Cancel</Button>
-      </DialogActions>
+      </ModalFooter>
     </Dialog>
   );
 }

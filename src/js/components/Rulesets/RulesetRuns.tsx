@@ -1,8 +1,11 @@
 import { Box, Button, Typography } from '@mui/material';
+import styled from 'styled-components';
 import { renderLog } from '../../common/utils/logging';
 import type { Run } from '../../react-query/apiTypes';
 import { useApi } from '../../react-query/RosterQuery';
 import { minuteOf } from '../../utils/timeAndSizeFormat';
+import { textSecondary } from '../Style/consoleTheme';
+import { SectionHeading } from '../Style/dialogStyles';
 import Pending from '../Widgets/Pending';
 
 /**
@@ -15,17 +18,34 @@ export default function RulesetRuns ({ rulesetId }: { rulesetId: number }) {
 
   return (
     <>
-      <Typography sx={{ fontWeight: 500, mt: 3, mb: 1 }}>Recent executions of these Rules</Typography>
+      <SectionHeading>Recent executions of these Rules</SectionHeading>
       {!runs.data && <Pending query={runs} />}
-      {runs.data?.length === 0 && <Typography color="text.secondary" sx={{ fontSize: '0.85rem' }}>No run has used this ruleset yet.</Typography>}
-      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1 }}>
+      {runs.data?.length === 0 && <NoRuns>No run has used this ruleset yet.</NoRuns>}
+      <RunList>
         {runs.data?.map((r) => (
-          <Button key={r.runId} variant="outlined" size="small" sx={{ textTransform: 'none' }} href={`/runs/${r.runId}`} target="_blank" rel="noreferrer">
+          <Button key={r.runId} variant="outlined" size="small" href={`/runs/${r.runId}`} target="_blank" rel="noreferrer">
             Run {r.runId}: {r.stateCode} {r.electionDate} {r.electionType}
-            <Box component="span" sx={{ color: 'text.secondary', ml: 1 }}>{minuteOf(r.createdAt)}</Box>
+            <RunTime>{minuteOf(r.createdAt)}</RunTime>
           </Button>
         ))}
-      </Box>
+      </RunList>
     </>
   );
 }
+
+const NoRuns = styled(Typography)`
+  color: ${textSecondary};
+  font-size: 0.85rem;
+`;
+
+const RunList = styled(Box)`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+`;
+
+const RunTime = styled('span')`
+  margin-left: 8px;
+  color: ${textSecondary};
+`;

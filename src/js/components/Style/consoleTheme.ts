@@ -3,6 +3,8 @@ import { createTheme } from '@mui/material/styles';
 // Colors and type taken from the National - US States wireframe.
 export const navy = '#2b3152';
 const blue = '#2c5aa8';
+export const textSecondary = '#6b7185';
+export const divider = '#dcdfe6';
 
 const consoleTheme = createTheme({
   palette: {
@@ -14,8 +16,8 @@ const consoleTheme = createTheme({
     info: { main: '#1d6fd1' },
     warning: { main: '#b7791f' },
     background: { default: '#f4f4f5', paper: '#ffffff' },
-    text: { primary: '#272b3f', secondary: '#6b7185' },
-    divider: '#dcdfe6',
+    text: { primary: '#272b3f', secondary: textSecondary },
+    divider,
   },
   typography: {
     fontFamily: '"Poppins", "Helvetica Neue", Arial, sans-serif',

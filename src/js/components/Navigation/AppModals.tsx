@@ -45,7 +45,6 @@ export function setShowStartRunModal (show: boolean, preset: StartRunPreset = {}
   update({ showStartRunModal: show, startRunPreset: preset });
 }
 
-/** The list of every ruleset, to open one or add one. */
 export function setShowRulesetsModal (show: boolean) {
   update({ showRulesetsModal: show });
 }

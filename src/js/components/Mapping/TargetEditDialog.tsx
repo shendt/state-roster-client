@@ -1,4 +1,4 @@
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Dialog, DialogContent, IconButton, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import CloseIcon from '@mui/icons-material/Close';
@@ -8,6 +8,7 @@ import type { MappingInput, RulesetSummary, TargetColumnMapping, TargetField } f
 import { useApi, usePreview } from '../../react-query/RosterQuery';
 import { columnInput, describeInput } from '../../utils/mappingUtils';
 import { rulesetName } from '../../utils/rulesetUtils';
+import { ModalFooter, ModalTitle } from '../Style/dialogStyles';
 import { mono } from '../Style/textStyles';
 import LinkButton from '../Widgets/LinkButton';
 import ChooseRulesetDialog from './ChooseRulesetDialog';
@@ -63,7 +64,7 @@ export default function TargetEditDialog ({ edit, table, tableColumns, captureId
 
   return (
     <Dialog open onClose={onClose} maxWidth="md" fullWidth>
-      <DialogTitle sx={{ color: 'secondary.main', fontWeight: 500, fontSize: '1.4rem' }}>{edit.original ? `Edit ${edit.original}` : 'Add combined column'}</DialogTitle>
+      <ModalTitle>{edit.original ? `Edit ${edit.original}` : 'Add combined column'}</ModalTitle>
       <DialogContent>
         <TextField select label="WeVote field" value={target} onChange={(e) => setTarget(e.target.value)} sx={{ mt: 1, minWidth: 280 }} size="small">
           {targets.map((t) => <MenuItem key={t.name} value={t.name}>{t.name}{t.required ? ' *' : ''}</MenuItem>)}
@@ -132,11 +133,11 @@ sx={{ width: 130 }}
           </Box>
         )}
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2.5 }}>
+      <ModalFooter>
         {edit.original && <Button color="error" onClick={() => { onRemove(edit.original!); onClose(); }} sx={{ mr: 'auto' }}>Remove mapping</Button>}
         <Button variant="contained" disabled={!usable} onClick={() => { onApply(draft, edit.original); onClose(); }}>Apply</Button>
         <Button onClick={onClose}>Cancel</Button>
-      </DialogActions>
+      </ModalFooter>
       {choosing && <ChooseRulesetDialog target={target} rulesetIds={rulesetIds} sampleValues={sampleValues} sampleStateCode={sampleStateCode} onSave={setRulesetIds} onClose={() => setChoosing(false)} />}
     </Dialog>
   );

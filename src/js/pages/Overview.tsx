@@ -19,7 +19,7 @@ import { useApi } from '../react-query/RosterQuery';
 import { isActive, kindLabel } from '../utils/runUtils';
 import { duration } from '../utils/timeAndSizeFormat';
 
-export default function Overview() {
+export default function Overview () {
   renderLog('Overview');
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');

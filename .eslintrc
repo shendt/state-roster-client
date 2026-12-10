@@ -103,7 +103,7 @@
         "no-unused-vars": 0,
         "@typescript-eslint/no-unused-vars": 2,
         "no-use-before-define": 0,
-        "@typescript-eslint/no-use-before-define": [2, { "functions": false, "typedefs": false }],
+        "@typescript-eslint/no-use-before-define": [2, { "functions": false, "typedefs": false, "variables": false }],
         "react/jsx-uses-react": 0,                  // tsconfig.json uses the automatic JSX runtime, so files do not import React
         "react/react-in-jsx-scope": 0,
         "react/prop-types": 0,                      // TypeScript types the props

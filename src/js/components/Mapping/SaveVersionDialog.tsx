@@ -1,8 +1,9 @@
-import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField, Typography } from '@mui/material';
+import { Alert, Button, Dialog, DialogContent, TextField, Typography } from '@mui/material';
 import { useState, type FormEvent } from 'react';
 import { renderLog } from '../../common/utils/logging';
 import type { MappingGroup, MappingSnapshot, SaveMappingVersion } from '../../react-query/apiTypes';
 import { post } from '../../react-query/RosterQuery';
+import { ModalFooter, ModalTitle } from '../Style/dialogStyles';
 
 // Shared with the "Start a run" dialog, so a name typed once is remembered for both.
 const NAME_KEY = 'roster-console.requested-by';
@@ -37,7 +38,7 @@ export default function SaveVersionDialog ({ group, save, onSaved, onClose }: {
 
   return (
     <Dialog open onClose={onClose} maxWidth="sm" fullWidth slotProps={{ paper: { component: 'form', onSubmit: submit } as never }}>
-      <DialogTitle sx={{ color: 'secondary.main', fontWeight: 500, fontSize: '1.4rem' }}>Save version {(group.latestVersion ?? 0) + 1} of {group.name}</DialogTitle>
+      <ModalTitle>Save version {(group.latestVersion ?? 0) + 1} of {group.name}</ModalTitle>
       <DialogContent>
         <Typography color="text.secondary" sx={{ fontSize: '0.85rem', mb: 2 }}>
           Earlier versions are kept and stay readable from the header map history.
@@ -46,10 +47,10 @@ export default function SaveVersionDialog ({ group, save, onSaved, onClose }: {
         <TextField label="Note (optional)" placeholder="What changed and why" value={note} onChange={(e) => setNote(e.target.value)} fullWidth multiline minRows={2} sx={{ mt: 2 }} />
         {refusal && <Alert severity="error" sx={{ mt: 2 }}>{refusal}</Alert>}
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2.5 }}>
+      <ModalFooter>
         <Button type="submit" variant="contained" disabled={sending || name === '' || name.length > 100}>{sending ? 'Saving…' : 'Save'}</Button>
         <Button onClick={onClose}>Cancel</Button>
-      </DialogActions>
+      </ModalFooter>
     </Dialog>
   );
 }

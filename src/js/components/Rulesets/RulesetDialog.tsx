@@ -3,13 +3,16 @@ import Close from '@mui/icons-material/Close';
 import DeleteOutline from '@mui/icons-material/DeleteOutlineOutlined';
 import DragIndicator from '@mui/icons-material/DragIndicator';
 import MoreVert from '@mui/icons-material/MoreVert';
-import { Alert, Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControl, FormControlLabel, IconButton, InputLabel, Menu, MenuItem, Select, Table, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, Button, Checkbox, Dialog, DialogContent, Divider, FormControl, FormControlLabel, IconButton, InputLabel, Menu, MenuItem, Select, Table, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState, type DragEvent } from 'react';
+import styled from 'styled-components';
 import { renderLog } from '../../common/utils/logging';
 import type { Ruleset, RulesetSummary, TransformKind, TransformParam, TransformStep } from '../../react-query/apiTypes';
 import { createRuleset, setRulesetActive, tryRuleset, updateRuleset, useApi } from '../../react-query/RosterQuery';
 import { moveRow, nextId, replaceImported, type SampleRow } from '../../utils/rulesetUtils';
+import { textSecondary } from '../Style/consoleTheme';
+import { CloseButton, ModalFooter, ModalTitle, SectionHeading } from '../Style/dialogStyles';
 import Pending from '../Widgets/Pending';
 import RulesetRuns from './RulesetRuns';
 import SelectSampleDataDialog from './SelectSampleDataDialog';
@@ -32,7 +35,6 @@ const isFlag = (p: TransformParam) => p.default === 'true' || p.default === 'fal
 // The API's limit per request.
 const MAX_SAMPLES = 1000;
 
-const titleSx = { display: 'flex', alignItems: 'center', gap: 1, color: 'secondary.main', fontWeight: 500, fontSize: '1.4rem' };
 
 function ruleStep (rule: Rule): TransformStep {
   if (rule.transformation === RULESET) return { kind: RULESET, params: { rulesetId: String(rule.rulesetId) } };
@@ -64,7 +66,7 @@ function SavedRulesetForm ({ rulesetId, sampleValues, sampleStateCode, onClose }
   if (ruleset.data?.rulesetId === rulesetId) return <RulesetForm saved={ruleset.data} sampleValues={sampleValues} sampleStateCode={sampleStateCode} onClose={onClose} />;
   return (
     <Dialog open onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle sx={titleSx}>Edit Ruleset</DialogTitle>
+      <ModalTitle>Edit Ruleset</ModalTitle>
       <DialogContent><Pending query={ruleset} /></DialogContent>
     </Dialog>
   );
@@ -137,7 +139,6 @@ function RulesetForm ({ saved, sampleValues, sampleStateCode, onClose }: FormPro
     setRules((r) => moveRow(r, dragging, target.id, e.clientY > box.top + box.height / 2));
   }
 
-  // The order changes what the rules produce, so the old results no longer apply.
   function endDrag () {
     setDragging(null);
     clearResults();
@@ -151,7 +152,6 @@ function RulesetForm ({ saved, sampleValues, sampleStateCode, onClose }: FormPro
     setSamples((s) => [...s, { id: nextId(s), before: '', result: null, custom: true }]);
   }
 
-  // Replaces the imported sample data, keeping the values typed in by hand.
   function chooseSamples (stateCode: string, values: string[]) {
     setSampleState(stateCode);
     setSamples((s) => replaceImported(s, values));
@@ -255,9 +255,8 @@ function RulesetForm ({ saved, sampleValues, sampleStateCode, onClose }: FormPro
 
   return (
     <Dialog open onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle sx={titleSx}>
+      <ModalTitle>
         {saved ? 'Edit Ruleset' : 'Add Ruleset'}
-        {/* Its actions need a saved ruleset, so Add Ruleset has no menu. */}
         {saved && (
           <Tooltip title="More">
             <IconButton aria-haspopup="menu" onClick={(e) => setMenuAnchor(e.currentTarget)}>
@@ -266,11 +265,11 @@ function RulesetForm ({ saved, sampleValues, sampleStateCode, onClose }: FormPro
           </Tooltip>
         )}
         <Tooltip title="Close">
-          <IconButton onClick={onClose} sx={{ ml: 'auto' }}>
+          <CloseButton onClick={onClose}>
             <Close />
-          </IconButton>
+          </CloseButton>
         </Tooltip>
-      </DialogTitle>
+      </ModalTitle>
       {saved && (
         <Menu anchorEl={menuAnchor} open={Boolean(menuAnchor)} onClose={() => setMenuAnchor(null)}>
           <MenuItem disabled={saving} onClick={() => setArchived(saved.rulesetId, saved.isActive)}>{saved.isActive ? 'Archive' : 'Unarchive'}</MenuItem>
@@ -282,12 +281,12 @@ function RulesetForm ({ saved, sampleValues, sampleStateCode, onClose }: FormPro
         <TextField label="Name Ruleset" value={name} onChange={(e) => setName(e.target.value)} fullWidth sx={{ mt: 1 }} />
         <TextField label="Description" value={description} onChange={(e) => setDescription(e.target.value)} fullWidth multiline minRows={3} sx={{ mt: 3 }} />
         {rules.map((rule, i) => (
-          <Box key={rule.id} data-rule sx={{ mt: 2, opacity: dragging === rule.id ? 0.4 : 1 }} onDragOver={(e) => dragOver(e, rule)} onDrop={(e) => e.preventDefault()}>
+          <RuleRow key={rule.id} data-rule $dragging={dragging === rule.id} onDragOver={(e) => dragOver(e, rule)} onDrop={(e) => e.preventDefault()}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
               <Tooltip title="Drag to reorder">
-                <Box draggable onDragStart={(e) => startDrag(e, rule.id)} onDragEnd={() => endDrag()} sx={{ display: 'flex', color: 'text.secondary', cursor: 'grab', ml: -1 }}>
+                <DragHandle draggable onDragStart={(e) => startDrag(e, rule.id)} onDragEnd={() => endDrag()}>
                   <DragIndicator />
-                </Box>
+                </DragHandle>
               </Tooltip>
               <Typography sx={{ fontWeight: 500, minWidth: 24 }}>{i + 1}</Typography>
               <FormControl size="small" fullWidth>
@@ -327,8 +326,7 @@ function RulesetForm ({ saved, sampleValues, sampleStateCode, onClose }: FormPro
               </Tooltip>
             </Box>
             {paramsOf(rule).length > 0 && (
-            // Lines up with the Transformation dropdown.
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 2, mt: 1.5, ml: 9 }}>
+            <ParamsRow>
               {paramsOf(rule).map((p) => (isFlag(p) ? (
                 <FormControlLabel
                   key={p.name}
@@ -347,18 +345,18 @@ function RulesetForm ({ saved, sampleValues, sampleStateCode, onClose }: FormPro
                   sx={{ flex: '1 1 160px', maxWidth: paramsOf(rule).filter((q) => !isFlag(q)).length === 1 ? '50%' : undefined }}
                 />
               )))}
-            </Box>
+            </ParamsRow>
             )}
-          </Box>
+          </RuleRow>
         ))}
         {rules.length > 0 && !transforms.data && <Pending query={transforms} />}
         {rules.some((r) => r.transformation === RULESET) && !rulesets.data && <Pending query={rulesets} />}
         <Button startIcon={<Add />} onClick={() => addRule()} sx={{ mt: 2 }}>Add Rule</Button>
 
-        <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 2, mt: 3, mb: 1 }}>
-          <Typography sx={{ fontWeight: 500 }}>{sampleState ? `Sample Data - ${sampleState}` : 'Sample Data'}</Typography>
-          <Button size="small" onClick={() => setChoosingSamples(true)} sx={{ textTransform: 'none', fontWeight: 500 }}>Choose different sample data</Button>
-        </Box>
+        <SampleHeadingRow>
+          <SectionHeading>{sampleState ? `Sample Data - ${sampleState}` : 'Sample Data'}</SectionHeading>
+          <Button size="small" onClick={() => setChoosingSamples(true)}>Choose different sample data</Button>
+        </SampleHeadingRow>
         <Box sx={{ overflowX: 'auto' }}>
           <Table size="small">
             <TableHead><TableRow><TableCell>Importing Data (before rules)</TableCell><TableCell>After Rules</TableCell></TableRow></TableHead>
@@ -392,11 +390,40 @@ function RulesetForm ({ saved, sampleValues, sampleStateCode, onClose }: FormPro
         {notice && <Alert severity="success" sx={{ mt: 3 }} onClose={() => setNotice(null)}>{notice}</Alert>}
         {saved && <RulesetRuns rulesetId={saved.rulesetId} />}
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2.5 }}>
+      <ModalFooter>
         <Button variant="contained" onClick={() => save()} disabled={saveBlocked}>{saving ? 'Saving…' : 'Save'}</Button>
         <Button onClick={onClose}>Cancel</Button>
-      </DialogActions>
+      </ModalFooter>
       {choosingSamples && <SelectSampleDataDialog rulesetName={name} initialStateCode={sampleState} onChoose={(stateCode, values) => chooseSamples(stateCode, values)} onClose={() => setChoosingSamples(false)} />}
     </Dialog>
   );
 }
+
+const RuleRow = styled('div')<{ $dragging: boolean }>`
+  margin-top: 16px;
+  opacity: ${({ $dragging }) => ($dragging ? 0.4 : 1)};
+`;
+
+const DragHandle = styled('span')`
+  display: flex;
+  color: ${textSecondary};
+  cursor: grab;
+  margin-left: -8px;
+`;
+
+// Lines up with the Transformation dropdown.
+const ParamsRow = styled('div')`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 12px;
+  margin-left: 72px;
+`;
+
+const SampleHeadingRow = styled('div')`
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+`;

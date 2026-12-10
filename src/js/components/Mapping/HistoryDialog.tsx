@@ -1,8 +1,9 @@
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
+import { Button, Dialog, DialogContent, Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
 import { renderLog } from '../../common/utils/logging';
 import type { MappingGroup, MappingVersion } from '../../react-query/apiTypes';
 import { useApi } from '../../react-query/RosterQuery';
 import { minuteOf } from '../../utils/timeAndSizeFormat';
+import { ModalFooter, ModalTitle } from '../Style/dialogStyles';
 import Empty from '../Widgets/Empty';
 import Pending from '../Widgets/Pending';
 import To from '../Widgets/To';
@@ -16,7 +17,7 @@ export default function HistoryDialog ({ group, editingVersion, onOpen, onClose 
 
   return (
     <Dialog open onClose={onClose} maxWidth="md" fullWidth>
-      <DialogTitle sx={{ color: 'secondary.main', fontWeight: 500, fontSize: '1.4rem' }}>Header map history: {group.name}</DialogTitle>
+      <ModalTitle>Header map history: {group.name}</ModalTitle>
       <DialogContent>
         {!versions.data && <Pending query={versions} />}
         {versions.data?.length === 0 && <Empty>Nothing saved yet.</Empty>}
@@ -40,9 +41,9 @@ export default function HistoryDialog ({ group, editingVersion, onOpen, onClose 
           </Table>
         )}
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2.5 }}>
+      <ModalFooter>
         <Button onClick={onClose}>Close</Button>
-      </DialogActions>
+      </ModalFooter>
     </Dialog>
   );
 }

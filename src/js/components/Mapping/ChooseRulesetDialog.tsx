@@ -1,12 +1,15 @@
 import Close from '@mui/icons-material/Close';
-import { Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, InputAdornment, Stack, TextField, Tooltip, Typography } from '@mui/material';
+import { Box, Button, Checkbox, Chip, Dialog, DialogContent, FormControlLabel, InputAdornment, TextField, Tooltip, Typography } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import { useState } from 'react';
+import styled from 'styled-components';
 import { renderLog } from '../../common/utils/logging';
 import type { RulesetSummary } from '../../react-query/apiTypes';
 import { useApi } from '../../react-query/RosterQuery';
 import { listedRulesets } from '../../utils/rulesetUtils';
 import { setShowRulesetModal } from '../Navigation/AppModals';
+import { divider, navy, textSecondary } from '../Style/consoleTheme';
+import { CloseButton, ModalFooter, ModalTitle, ScrollBox } from '../Style/dialogStyles';
 import LinkButton from '../Widgets/LinkButton';
 import Pending from '../Widgets/Pending';
 
@@ -42,41 +45,36 @@ export default function ChooseRulesetDialog ({ target = '', rulesetIds = [], sam
 
   return (
     <Dialog open onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'secondary.main', fontWeight: 500, fontSize: '1.4rem' }}>
+      <ModalTitle>
         {onSave ? `Choose Ruleset${target ? ` for ${target}` : ''}` : 'Rulesets'}
         <Tooltip title="Close">
-          <IconButton onClick={onClose} sx={{ ml: 'auto' }}>
+          <CloseButton onClick={onClose}>
             <Close />
-          </IconButton>
+          </CloseButton>
         </Tooltip>
-      </DialogTitle>
+      </ModalTitle>
       <DialogContent>
-        <TextField
+        <SearchField
           placeholder="Search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           fullWidth
           size="small"
-          sx={{ mt: 1 }}
           slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchIcon /></InputAdornment> } }}
         />
-        <Typography color="text.secondary" sx={{ fontSize: '0.8rem', fontStyle: 'italic', mt: 2, mb: 0.5 }}>
+        <ListNote>
           {onSave ? 'Existing rulesets. Ticked ones run in the order they were ticked.' : 'Existing rulesets.'}
-        </Typography>
+        </ListNote>
         {!rulesets.data ? <Pending query={rulesets} /> : (
-          <Box sx={{ border: '1px solid', borderColor: 'divider', maxHeight: 320, overflowY: 'auto' }}>
-            {listed.length === 0 && <Typography color="text.secondary" sx={{ p: 1.5 }}>{emptyNote}</Typography>}
+          <ScrollBox $maxHeight={320}>
+            {listed.length === 0 && <EmptyNote>{emptyNote}</EmptyNote>}
             {listed.map((r) => {
               const order = chosen.indexOf(r.rulesetId);
               return (
-                <Stack
-                  key={r.rulesetId}
-                  direction="row"
-                  sx={{ alignItems: 'center', px: 1.5, py: 0.25, borderBottom: '1px solid', borderColor: 'divider', '&:last-child': { borderBottom: 0 }, opacity: r.isActive ? 1 : 0.55 }}
-                >
-                  {onSave && <Typography sx={{ width: 28, color: 'text.secondary', fontSize: '0.85rem' }}>{order >= 0 ? `${order + 1}.` : ''}</Typography>}
-                  <Typography sx={{ flex: 1, fontSize: '1.05rem', py: onSave ? 0 : 0.75 }}>{r.name}</Typography>
-                  {!r.isActive && <Chip label={r.missing ? 'deleted' : 'archived'} size="small" sx={{ mr: 1 }} />}
+                <RulesetRow key={r.rulesetId} $faded={!r.isActive}>
+                  {onSave && <Order>{order >= 0 ? `${order + 1}.` : ''}</Order>}
+                  <RulesetName $roomy={!onSave}>{r.name}</RulesetName>
+                  {!r.isActive && <StatusChip label={r.missing ? 'deleted' : 'archived'} size="small" />}
                   {onSave && (
                     <>
                       <Checkbox
@@ -87,36 +85,107 @@ export default function ChooseRulesetDialog ({ target = '', rulesetIds = [], sam
                         onChange={() => toggle(r.rulesetId)}
                         slotProps={{ input: { 'aria-label': `Select ruleset ${r.name}` } }}
                       />
-                      <Typography color="secondary" sx={{ fontSize: '0.75rem', width: 90 }}>Select ruleset</Typography>
+                      <SelectLabel>Select ruleset</SelectLabel>
                     </>
                   )}
-                  {/* A deleted ruleset has nothing to open, so its row keeps the space but has no Edit. */}
                   {r.missing ?
-                    <Box sx={{ width: 24 }} /> :
-                    <LinkButton sx={{ fontSize: '0.75rem' }} onClick={() => setShowRulesetModal(true, { rulesetId: r.rulesetId, sampleValues, sampleStateCode })}>Edit</LinkButton>}
-                </Stack>
+                    <EditSpace /> :
+                    <SmallText><LinkButton onClick={() => setShowRulesetModal(true, { rulesetId: r.rulesetId, sampleValues, sampleStateCode })}>Edit</LinkButton></SmallText>}
+                </RulesetRow>
               );
             })}
-          </Box>
+          </ScrollBox>
         )}
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 1 }}>
+        <ListFooter>
           <LinkButton onClick={() => setShowRulesetModal(true, { sampleValues, sampleStateCode })}>+ Add rule</LinkButton>
-          <FormControlLabel
+          <ArchivedToggle
             label="Show archived results"
             control={<Checkbox size="small" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />}
-            slotProps={{ typography: { sx: { fontSize: '0.85rem' } } }}
-            sx={{ mr: 0 }}
           />
-        </Box>
+        </ListFooter>
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2.5 }}>
+      <ModalFooter>
         {onSave ? (
           <>
             <Button variant="contained" onClick={() => { onSave(chosen); onClose(); }}>Save</Button>
             <Button variant="outlined" onClick={onClose}>Cancel</Button>
           </>
         ) : <Button variant="outlined" onClick={onClose}>Close</Button>}
-      </DialogActions>
+      </ModalFooter>
     </Dialog>
   );
 }
+
+const SearchField = styled(TextField)`
+  margin-top: 8px;
+`;
+
+const ListNote = styled(Typography)`
+  color: ${textSecondary};
+  font-size: 0.8rem;
+  font-style: italic;
+  margin-top: 16px;
+  margin-bottom: 4px;
+`;
+
+const EmptyNote = styled(Typography)`
+  color: ${textSecondary};
+  padding: 12px;
+`;
+
+const RulesetRow = styled('div')<{ $faded: boolean }>`
+  display: flex;
+  align-items: center;
+  padding: 2px 12px;
+  border-bottom: 1px solid ${divider};
+  opacity: ${({ $faded }) => ($faded ? 0.55 : 1)};
+
+  &:last-child {
+    border-bottom: 0;
+  }
+`;
+
+const Order = styled('span')`
+  width: 28px;
+  color: ${textSecondary};
+  font-size: 0.85rem;
+`;
+
+const RulesetName = styled(Typography)<{ $roomy: boolean }>`
+  flex: 1;
+  font-size: 1.05rem;
+  padding: ${({ $roomy }) => ($roomy ? '6px 0' : '0')};
+`;
+
+const StatusChip = styled(Chip)`
+  margin-right: 8px;
+`;
+
+const SelectLabel = styled(Typography)`
+  color: ${navy};
+  font-size: 0.75rem;
+  width: 90px;
+`;
+
+const EditSpace = styled('span')`
+  width: 24px;
+`;
+
+const SmallText = styled('span')`
+  font-size: 0.75rem;
+`;
+
+const ListFooter = styled(Box)`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+`;
+
+const ArchivedToggle = styled(FormControlLabel)`
+  margin-right: 0;
+
+  & .MuiFormControlLabel-label {
+    font-size: 0.85rem;
+  }
+`;

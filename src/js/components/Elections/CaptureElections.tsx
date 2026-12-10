@@ -1,19 +1,19 @@
 import { Alert, Box, Button, Checkbox, MenuItem, Select, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import styled from 'styled-components';
 import { renderLog } from '../../common/utils/logging';
 import type { Capture, Election, MappingGroup } from '../../react-query/apiTypes';
 import { discoverElections, setElectionMappingGroup, useApi } from '../../react-query/RosterQuery';
 import { groupChoices, isElectionList, selectedIn } from '../../utils/electionUtils';
 import { setShowStartRunModal } from '../Navigation/AppModals';
-import { mono } from '../Style/textStyles';
+import { textSecondary } from '../Style/consoleTheme';
+import { monoFont } from '../Style/textStyles';
 import Empty from '../Widgets/Empty';
 import Pending from '../Widgets/Pending';
 
 const BUILT_IN = 'built-in';
-const muted = { color: 'text.secondary', fontSize: '0.75rem' };
 
-// groups is undefined while it loads.
 interface RowProps { election: Election; groups: MappingGroup[] | undefined; selected: boolean; onSelect: (selected: boolean) => void }
 
 function ElectionRow ({ election, groups, selected, onSelect }: RowProps) {
@@ -40,19 +40,19 @@ function ElectionRow ({ election, groups, selected, onSelect }: RowProps) {
       <TableCell padding="checkbox">
         <Checkbox checked={selected} onChange={(e) => onSelect(e.target.checked)} slotProps={{ input: { 'aria-label': `Select ${election.electionName}` } }} />
       </TableCell>
-      <TableCell sx={{ whiteSpace: 'nowrap' }}>{election.electionDate}</TableCell>
+      <DateCell>{election.electionDate}</DateCell>
       <TableCell>
         {election.electionName}
-        <Typography sx={muted}>{election.electionType}, source id {election.sourceElectionId}</Typography>
+        <Muted>{election.electionType}, source id {election.sourceElectionId}</Muted>
       </TableCell>
-      <TableCell sx={mono}>{election.seriesKey}</TableCell>
+      <SeriesCell>{election.seriesKey}</SeriesCell>
       <TableCell>
-        <Select size="small" sx={{ minWidth: 220 }} disabled={saving} value={election.mappingGroupId === null ? BUILT_IN : String(election.mappingGroupId)} onChange={(e) => choose(e.target.value)}>
+        <GroupSelect size="small" disabled={saving} value={election.mappingGroupId === null ? BUILT_IN : String(election.mappingGroupId)} onChange={(e) => choose(String(e.target.value))}>
           <MenuItem value={BUILT_IN}>Built-in (no mapping)</MenuItem>
           {groupChoices(groups, election).map((c) => <MenuItem key={c.value} value={c.value} disabled={c.disabled}>{c.label}</MenuItem>)}
-        </Select>
-        {election.mappingGroupSource && <Typography sx={muted}>{election.mappingGroupSource === 'inherited' ? 'inherited from the series' : 'assigned'}</Typography>}
-        {refusal && <Alert severity="error" sx={{ mt: 1 }}>{refusal}</Alert>}
+        </GroupSelect>
+        {election.mappingGroupSource && <Muted>{election.mappingGroupSource === 'inherited' ? 'inherited from the series' : 'assigned'}</Muted>}
+        {refusal && <RowAlert severity="error">{refusal}</RowAlert>}
       </TableCell>
     </TableRow>
   );
@@ -95,8 +95,8 @@ export default function CaptureElections ({ capture }: { capture: Capture }) {
 
   return (
     <>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
-        <Typography variant="h2" sx={{ flexGrow: 1 }}>Elections in this retrieve</Typography>
+      <TitleRow>
+        <Title variant="h2">Elections in this retrieve</Title>
         {canDiscover && <Button variant="outlined" disabled={discovering} onClick={() => discover()}>{discovering ? 'Discovering…' : discoverLabel}</Button>}
         {canDiscover && shown.length > 0 && (
           <Button
@@ -107,14 +107,14 @@ export default function CaptureElections ({ capture }: { capture: Capture }) {
             Normalize selected ({selected.length})
           </Button>
         )}
-      </Box>
-      <Typography color="text.secondary" sx={{ mb: 1.5 }}>A normalize builds each election&apos;s candidates with the mapping group chosen here. A new election starts with its series&apos; previous group.</Typography>
-      {notice && <Alert severity="success" sx={{ mb: 1.5 }} onClose={() => setNotice(null)}>{notice}</Alert>}
-      {refusal && <Alert severity="error" sx={{ mb: 1.5 }}>{refusal}</Alert>}
+      </TitleRow>
+      <Intro>A normalize builds each election&apos;s candidates with the mapping group chosen here. A new election starts with its series&apos; previous group.</Intro>
+      {notice && <SectionAlert severity="success" onClose={() => setNotice(null)}>{notice}</SectionAlert>}
+      {refusal && <SectionAlert severity="error">{refusal}</SectionAlert>}
       {!elections.data && <Pending query={elections} />}
       {elections.data && shown.length === 0 && <Empty>{canDiscover ? 'None recorded yet. Discover them, or normalize this retrieve.' : 'None recorded.'}</Empty>}
       {shown.length > 0 && (
-        <Box sx={{ overflowX: 'auto' }}>
+        <TableScroll>
           <Table size="small">
             <TableHead>
               <TableRow>
@@ -135,8 +135,54 @@ export default function CaptureElections ({ capture }: { capture: Capture }) {
               ))}
             </TableBody>
           </Table>
-        </Box>
+        </TableScroll>
       )}
     </>
   );
 }
+
+const DateCell = styled(TableCell)`
+  white-space: nowrap;
+`;
+
+const SeriesCell = styled(TableCell)`
+  font-family: ${monoFont};
+  font-size: 0.75rem;
+`;
+
+const Muted = styled(Typography)`
+  color: ${textSecondary};
+  font-size: 0.75rem;
+`;
+
+const GroupSelect = styled(Select)`
+  min-width: 220px;
+`;
+
+const RowAlert = styled(Alert)`
+  margin-top: 8px;
+`;
+
+const TitleRow = styled(Box)`
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+`;
+
+const Title = styled(Typography)`
+  flex-grow: 1;
+`;
+
+const Intro = styled(Typography)`
+  color: ${textSecondary};
+  margin-bottom: 12px;
+`;
+
+const SectionAlert = styled(Alert)`
+  margin-bottom: 12px;
+`;
+
+const TableScroll = styled(Box)`
+  overflow-x: auto;
+`;
