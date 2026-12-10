@@ -10,8 +10,8 @@ export default function ConfirmDialog ({ confirm, onClose }: { confirm: Confirm;
     <Dialog open onClose={onClose} maxWidth="xs" fullWidth>
       <DialogContent><Typography>{confirm.text}</Typography></DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={onClose}>Keep editing</Button>
         <Button variant="contained" color="error" onClick={() => { onClose(); confirm.onConfirm(); }}>{confirm.action}</Button>
+        <Button onClick={onClose}>Keep editing</Button>
       </DialogActions>
     </Dialog>
   );

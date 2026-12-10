@@ -44,6 +44,7 @@ export default function Activity () {
                   <TableCell>
                     {kindLabel[j.kind]}{j.normalizeCaptureId && ` retrieve ${j.normalizeCaptureId}`}
                     {j.electionFilter && <Typography color="text.secondary" sx={small}>only {j.electionFilter}</Typography>}
+                    {j.electionIds.length > 0 && <Typography color="text.secondary" sx={small}>only {j.electionIds.length} election{j.electionIds.length === 1 ? '' : 's'}</Typography>}
                   </TableCell>
                   <TableCell sx={small}><When iso={j.requestedAt} /><br />by {j.requestedBy}</TableCell>
                   <TableCell>{j.startedAt ? duration(j.startedAt, j.finishedAt) : ''}</TableCell>

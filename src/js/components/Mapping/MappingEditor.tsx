@@ -168,7 +168,7 @@ export default function MappingEditor ({ captureId, group, structure, targets, o
           onSlots={changeSlots}
           onEdit={(mapping) => setEdit({ mapping, original: mapping.targetColumn })}
           onRulesets={setChoosing}
-          onAddRule={(mapping) => setShowRulesetModal(true, { sampleValues: samplesOf(mapping) })}
+          onAddRule={(mapping) => setShowRulesetModal(true, { sampleValues: samplesOf(mapping), sampleStateCode: structure.stateCode })}
           onFilterRows={(column) => setFilters([...filters, columnFilter(column)])}
           onCombine={(column) => setEdit({ mapping: { targetColumn: '', inputs: [columnInput(column ?? ''), columnInput('')], rulesetIds: []}, original: null })}
           onRemove={(target) => setColumns(removeTarget(columns, target))}
@@ -200,6 +200,7 @@ export default function MappingEditor ({ captureId, group, structure, targets, o
           columns={columns}
           targets={targets}
           sampleValues={samplesOf(edit.mapping)}
+          sampleStateCode={structure.stateCode}
           onApply={(mapping, original) => setColumns(putMapping(columns, mapping, original))}
           onRemove={(target) => setColumns(removeTarget(columns, target))}
           onClose={() => setEdit(null)}
@@ -210,6 +211,7 @@ export default function MappingEditor ({ captureId, group, structure, targets, o
           target={choosing.targetColumn}
           rulesetIds={choosing.rulesetIds}
           sampleValues={samplesOf(choosing)}
+          sampleStateCode={structure.stateCode}
           onSave={(rulesetIds) => setColumns(putMapping(columns, { ...choosing, rulesetIds }, choosing.targetColumn))}
           onClose={() => setChoosing(null)}
         />

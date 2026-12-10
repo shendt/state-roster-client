@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { renderLog } from '../../common/utils/logging';
-import type { RunKind, StateDetail, StateSummary } from '../../react-query/apiTypes';
+import type { Election, RunKind, StateDetail, StateSummary } from '../../react-query/apiTypes';
 import { startJob, useApi } from '../../react-query/RosterQuery';
 import { kindLabel } from '../../utils/runUtils';
 import { ago, bytes } from '../../utils/timeAndSizeFormat';
@@ -15,7 +15,21 @@ const KINDS: [RunKind, string][] = [
   ['normalize', 'Rebuild runs from saved pages. No network, and the year comes from the retrieve.'],
 ];
 
-export interface StartRunPreset { stateCode?: string; normalizeCaptureId?: number }
+// electionIds narrows a normalize of normalizeCaptureId to those of its recorded elections.
+export interface StartRunPreset { stateCode?: string; normalizeCaptureId?: number; electionIds?: number[] }
+
+/** The elections a normalize was narrowed to, with a way back to all of them. */
+function ChosenElections ({ captureId, electionIds, onClear }: { captureId: number; electionIds: number[]; onClear: () => void }) {
+  renderLog('ChosenElections');
+  const elections = useApi<Election[]>(`/captures/${captureId}/elections`);
+  const chosen = (elections.data ?? []).filter((e) => electionIds.includes(e.electionId));
+  return (
+    <Alert severity="info" sx={{ ml: 4, mt: 1.5 }} action={<Button color="inherit" size="small" onClick={() => onClear()}>Use all</Button>}>
+      Only {electionIds.length === 1 ? 'this election' : `these ${electionIds.length} elections`}:
+      {!elections.data ? <Pending query={elections} /> : chosen.map((e) => <Box key={e.electionId} sx={{ fontSize: '0.85rem' }}>{e.electionDate} {e.electionName}</Box>)}
+    </Alert>
+  );
+}
 
 export default function StartRunDialog ({ preset, onClose }: { preset: StartRunPreset; onClose: () => void }) {
   renderLog('StartRunDialog');
@@ -29,6 +43,7 @@ export default function StartRunDialog ({ preset, onClose }: { preset: StartRunP
   const [kind, setKind] = useState<RunKind>(preset.normalizeCaptureId ? 'normalize' : 'both');
   const [captureId, setCaptureId] = useState<number | null>(preset.normalizeCaptureId ?? null);
   const [electionFilter, setElectionFilter] = useState('');
+  const [electionIds, setElectionIds] = useState(preset.electionIds ?? []);
   const [sending, setSending] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const detail = useApi<StateDetail>(`/states/${stateCode || 'none'}`);
@@ -37,6 +52,8 @@ export default function StartRunDialog ({ preset, onClose }: { preset: StartRunP
   const usable = (detail.data?.code === stateCode ? detail.data.captures : []).filter((c) => c.status === 'succeeded' && c.filesPresent);
   const chosen = usable.find((c) => c.captureId === captureId) ?? usable[0];
   const blocked = sending || stateCode === '' || (kind === 'normalize' && !chosen);
+  // The chosen elections belong to one retrieve, so they only apply while normalizing that retrieve.
+  const onlyElections = kind === 'normalize' && electionIds.length > 0 && chosen?.captureId === preset.normalizeCaptureId;
 
   async function submit (e: FormEvent) {
     e.preventDefault();
@@ -48,7 +65,8 @@ export default function StartRunDialog ({ preset, onClose }: { preset: StartRunP
         year: kind === 'normalize' ? chosen!.year : year,
         kind,
         normalizeCaptureId: kind === 'normalize' ? chosen!.captureId : null,
-        electionFilter: kind !== 'capture' && electionFilter ? electionFilter : null,
+        electionFilter: kind !== 'capture' && !onlyElections && electionFilter ? electionFilter : null,
+        electionIds: onlyElections ? electionIds : undefined,
       });
       await queryClient.invalidateQueries({ queryKey: ['/jobs']});
       onClose();
@@ -105,13 +123,14 @@ sx={{ alignItems: 'flex-start', mb: 0.5, '& .MuiRadio-root': { pt: 0.5 } }}
                     ))}
                   </Select>
                 ))}
+              {onlyElections && <ChosenElections captureId={chosen.captureId} electionIds={electionIds} onClear={() => setElectionIds([])} />}
             </FormControl>
 
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2, mt: 3 }}>
               <TextField label="Only this election (optional)"
 type="date"
 value={electionFilter}
-disabled={kind === 'capture'}
+disabled={kind === 'capture' || onlyElections}
                 onChange={(e) => setElectionFilter(e.target.value)}
 slotProps={{ inputLabel: { shrink: true } }}
               />
@@ -122,8 +141,8 @@ slotProps={{ inputLabel: { shrink: true } }}
         )}
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5 }}>
-        <Button onClick={onClose}>Cancel</Button>
         <Button type="submit" variant="contained" disabled={blocked}>{sending ? 'Starting…' : 'Start'}</Button>
+        <Button onClick={onClose}>Cancel</Button>
       </DialogActions>
     </Dialog>
   );

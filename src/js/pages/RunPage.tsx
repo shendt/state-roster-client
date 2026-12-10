@@ -7,6 +7,7 @@ import numberWithCommas from '../common/utils/numberWithCommas';
 import RunCandidates from '../components/Run/RunCandidates';
 import RunChanges from '../components/Run/RunChanges';
 import RunCountyBallots from '../components/Run/RunCountyBallots';
+import RunMappingGroup from '../components/Run/RunMappingGroup';
 import RunMeasures from '../components/Run/RunMeasures';
 import { mono } from '../components/Style/textStyles';
 import CaptureLink from '../components/Widgets/CaptureLink';
@@ -57,6 +58,7 @@ export default function RunPage () {
           ['Date Created', minuteOf(r.createdAt)],
           ['Built By', <>pass {p.passId} of <CaptureLink id={p.captureId} /></>],
           ['Requested By', p.requestedBy],
+          ['Mapping Group', r.mappingGroupId === null ? 'built-in' : <RunMappingGroup mappingGroupId={r.mappingGroupId} mappingVersionId={r.mappingVersionId} />],
           ['Version', <CodeVersion version={p.version} gitSha={p.gitSha} />],
           ['Pass Also Stored', `${numberWithCommas(p.countyDirectoryCount)} county offices, ${numberWithCommas(p.proposedMeasureCount)} proposed measures, ${numberWithCommas(p.unassignedRowCount)} unassigned rows`],
         ]}

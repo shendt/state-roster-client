@@ -7,7 +7,7 @@ import type { StartRunPreset } from '../StartRun/StartRunDialog';
 // Every modal in the console, and the small store of show flags that open them, like WebApp's HeaderBarModals
 // and AppObservableStore. The setShow functions work from anywhere, not only components.
 
-const FindRulesetDialog = lazy(() => import('../Rulesets/FindRulesetDialog'));
+const ChooseRulesetDialog = lazy(() => import('../Mapping/ChooseRulesetDialog'));
 const RulesetDialog = lazy(() => import('../Rulesets/RulesetDialog'));
 const StartRunDialog = lazy(() => import('../StartRun/StartRunDialog'));
 
@@ -15,7 +15,7 @@ const StartRunDialog = lazy(() => import('../StartRun/StartRunDialog'));
 interface ModalsState {
   showStartRunModal: boolean;
   startRunPreset: StartRunPreset;
-  showFindRulesetModal: boolean;
+  showRulesetsModal: boolean;
   showRulesetModal: boolean;
   rulesetPreset: RulesetPreset;
 }
@@ -23,7 +23,7 @@ interface ModalsState {
 const closed: ModalsState = {
   showStartRunModal: false,
   startRunPreset: {},
-  showFindRulesetModal: false,
+  showRulesetsModal: false,
   showRulesetModal: false,
   rulesetPreset: {},
 };
@@ -45,8 +45,9 @@ export function setShowStartRunModal (show: boolean, preset: StartRunPreset = {}
   update({ showStartRunModal: show, startRunPreset: preset });
 }
 
-export function setShowFindRulesetModal (show: boolean) {
-  update({ showFindRulesetModal: show });
+/** The list of every ruleset, to open one or add one. */
+export function setShowRulesetsModal (show: boolean) {
+  update({ showRulesetsModal: show });
 }
 
 export function setShowRulesetModal (show: boolean, preset: RulesetPreset = {}) {
@@ -63,12 +64,7 @@ export default function AppModals () {
   return (
     <Suspense fallback={null}>
       {modals.showStartRunModal && <StartRunDialog preset={modals.startRunPreset} onClose={() => setShowStartRunModal(false)} />}
-      {modals.showFindRulesetModal && (
-        <FindRulesetDialog
-          onFound={(rulesetId) => { setShowFindRulesetModal(false); setShowRulesetModal(true, { rulesetId }); }}
-          onClose={() => setShowFindRulesetModal(false)}
-        />
-      )}
+      {modals.showRulesetsModal && <ChooseRulesetDialog onClose={() => setShowRulesetsModal(false)} />}
       {modals.showRulesetModal && (
         <RulesetDialog preset={modals.rulesetPreset} onClose={() => setShowRulesetModal(false)} />
       )}

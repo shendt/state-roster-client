@@ -16,6 +16,9 @@ const run = (runId: number, electionDate: string, electionType: string, sourceEl
   countyBallotCount: 0,
   createdAt: '2026-10-01T00:00:00Z',
   runCount: 1,
+  electionId: null,
+  mappingGroupId: null,
+  mappingVersionId: null,
 });
 
 describe('electionsFrom', () => {

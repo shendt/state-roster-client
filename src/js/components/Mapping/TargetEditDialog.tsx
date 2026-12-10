@@ -7,9 +7,10 @@ import { renderLog } from '../../common/utils/logging';
 import type { MappingInput, RulesetSummary, TargetColumnMapping, TargetField } from '../../react-query/apiTypes';
 import { useApi, usePreview } from '../../react-query/RosterQuery';
 import { columnInput, describeInput } from '../../utils/mappingUtils';
+import { rulesetName } from '../../utils/rulesetUtils';
 import { mono } from '../Style/textStyles';
 import LinkButton from '../Widgets/LinkButton';
-import ChooseRulesetDialog, { rulesetName } from './ChooseRulesetDialog';
+import ChooseRulesetDialog from './ChooseRulesetDialog';
 
 const PREVIEW_ROWS = 5;
 
@@ -36,15 +37,16 @@ interface Props {
   offset: number;
   columns: TargetColumnMapping[];
   targets: TargetField[];
-  /** Values the Add Ruleset dialog tests new rules on. */
+  /** Values the Add and Edit Ruleset dialogs test rules on, and the state they came from. */
   sampleValues: string[];
+  sampleStateCode: string;
   onApply: (mapping: TargetColumnMapping, original: string | null) => void;
   onRemove: (target: string) => void;
   onClose: () => void;
 }
 
 /** Edits one target field's mapping: the inputs it reads and the rulesets run on them. */
-export default function TargetEditDialog ({ edit, table, tableColumns, captureId, offset, columns, targets, sampleValues, onApply, onRemove, onClose }: Props) {
+export default function TargetEditDialog ({ edit, table, tableColumns, captureId, offset, columns, targets, sampleValues, sampleStateCode, onApply, onRemove, onClose }: Props) {
   renderLog('TargetEditDialog');
   const [target, setTarget] = useState(edit.mapping.targetColumn);
   const [inputs, setInputs] = useState<MappingInput[]>(edit.mapping.inputs);
@@ -132,10 +134,10 @@ sx={{ width: 130 }}
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5 }}>
         {edit.original && <Button color="error" onClick={() => { onRemove(edit.original!); onClose(); }} sx={{ mr: 'auto' }}>Remove mapping</Button>}
-        <Button onClick={onClose}>Cancel</Button>
         <Button variant="contained" disabled={!usable} onClick={() => { onApply(draft, edit.original); onClose(); }}>Apply</Button>
+        <Button onClick={onClose}>Cancel</Button>
       </DialogActions>
-      {choosing && <ChooseRulesetDialog target={target} rulesetIds={rulesetIds} sampleValues={sampleValues} onSave={setRulesetIds} onClose={() => setChoosing(false)} />}
+      {choosing && <ChooseRulesetDialog target={target} rulesetIds={rulesetIds} sampleValues={sampleValues} sampleStateCode={sampleStateCode} onSave={setRulesetIds} onClose={() => setChoosing(false)} />}
     </Dialog>
   );
 }

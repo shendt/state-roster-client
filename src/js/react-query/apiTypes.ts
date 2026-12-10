@@ -26,14 +26,25 @@ export interface Pass {
   runCount: number; candidateCount: number; measureCount: number; countyBallotCount: number;
   countyDirectoryCount: number; proposedMeasureCount: number; unassignedRowCount: number;
   gaps: string[]; nextRun: NextRun | null; sources: Source[];
-  summary: string | null; logText: string | null; errorText: string | null;
+  summary: string | null; logText: string | null; errorText: string | null; electionIds: number[];
 }
 
 export interface Run {
   runId: number; passId: number; stateCode: string; electionDate: string; electionType: string; electionName: string;
   sourceElectionId: string; isPending: boolean; candidateCount: number; measureCount: number; countyBallotCount: number;
-  createdAt: string; runCount: number;
+  createdAt: string; runCount: number; electionId: number | null; mappingGroupId: number | null; mappingVersionId: number | null;
 }
+
+// Elections a collector discovered in a retrieve (ElectionApi.cs). mappingGroupId null means the collector's
+// own code builds the candidates. seriesKey links the same election across years.
+export interface Election {
+  electionId: number; stateCode: string; electionDate: string; sourceElectionId: string; electionType: string;
+  electionName: string; seriesKey: string; mappingGroupId: number | null; mappingGroupSource: 'inherited' | 'assigned' | null;
+  firstCaptureId: number | null; lastCaptureId: number | null; createdAt: string; updatedAt: string;
+}
+
+/** Every election a retrieve shows, and how many of them were new. */
+export interface DiscoveredElections { elections: Election[]; added: number }
 
 export interface Candidate {
   office: string; district: string | null; county: string | null; name: string; party: string | null;
@@ -79,7 +90,7 @@ export interface ActivityData { captures: Capture[]; passes: Pass[]; runs: Run[]
 
 export interface Job {
   jobId: number; stateCode: string; year: number; kind: RunKind; normalizeCaptureId: number | null;
-  electionFilter: string | null; status: Status; requestedBy: string; requestedAt: string;
+  electionFilter: string | null; electionIds: number[]; status: Status; requestedBy: string; requestedAt: string;
   startedAt: string | null; finishedAt: string | null; captureId: number | null; passId: number | null;
   errorText: string | null;
 }
@@ -88,7 +99,7 @@ export interface JobsData { jobs: Job[]; runs: Run[] }
 
 export interface StartJob {
   stateCode: string; year: number; kind: RunKind; normalizeCaptureId: number | null;
-  electionFilter: string | null;
+  electionFilter: string | null; electionIds?: number[];
 }
 
 // URLs a person keeps for a region: a state, or counties and a city in it. They are for human reference;

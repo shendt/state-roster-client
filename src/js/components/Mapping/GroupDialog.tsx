@@ -52,8 +52,8 @@ export default function GroupDialog ({ stateCode, year, onCreated, onClose }: { 
         {refusal && <Alert severity="error" sx={{ mt: 2 }}>{refusal}</Alert>}
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5 }}>
-        <Button onClick={onClose}>Cancel</Button>
         <Button type="submit" variant="contained" disabled={sending || name.trim() === ''}>{sending ? 'Creating…' : 'Create'}</Button>
+        <Button onClick={onClose}>Cancel</Button>
       </DialogActions>
     </Dialog>
   );

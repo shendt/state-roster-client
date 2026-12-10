@@ -7,7 +7,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { renderLog } from '../common/utils/logging';
 import GroupDialog from '../components/Mapping/GroupDialog';
 import MappingEditor from '../components/Mapping/MappingEditor';
-import { setShowFindRulesetModal } from '../components/Navigation/AppModals';
+import { setShowRulesetsModal } from '../components/Navigation/AppModals';
 import ConfirmDialog, { type Confirm } from '../components/Widgets/ConfirmDialog';
 import LinkButton from '../components/Widgets/LinkButton';
 import PageHeader from '../components/Widgets/PageHeader';
@@ -78,7 +78,7 @@ function MappingForCapture ({ captureId, stateCode, year }: { captureId: number;
       {group && (
         <Stack direction="row" spacing={3} sx={{ mt: -2, mb: 2 }}>
           <LinkButton onClick={() => setShowHistory(true)}>Header map history</LinkButton>
-          <LinkButton onClick={() => setShowFindRulesetModal(true)}>Edit rulesets</LinkButton>
+          <LinkButton onClick={() => setShowRulesetsModal(true)}>Edit rulesets</LinkButton>
         </Stack>
       )}
 

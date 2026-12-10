@@ -3,7 +3,7 @@
 // The API answers 401 to anyone not signed in, and any 401 shows the sign-in form again.
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { httpLog } from '../common/utils/logging';
-import type { Job, Me, PreviewData, RegionUrl, RowFilter, Ruleset, SampleResult, SaveRuleset, SaveUrl, StartJob, TargetColumnMapping, TryRuleset } from './apiTypes';
+import type { DiscoveredElections, Election, Job, Me, PreviewData, RegionUrl, RowFilter, Ruleset, SampleResult, SaveRuleset, SaveUrl, StartJob, TargetColumnMapping, TryRuleset } from './apiTypes';
 import queryClient from './queryClient';
 
 const ME = ['/me'];
@@ -52,6 +52,12 @@ async function send<T> (method: string, path: string, body?: unknown): Promise<T
 
 /** Queues a run. Rejects with the API's reason when the request is refused. */
 export const startJob = (request: StartJob) => send<Job>('POST', '/jobs', request);
+
+/** Records the elections a retrieve shows, without normalizing it. */
+export const discoverElections = (captureId: number) => send<DiscoveredElections>('POST', `/captures/${captureId}/discover`);
+
+/** Chooses the mapping group an election's candidates are built with on the next normalize. null goes back to the collector's own code. */
+export const setElectionMappingGroup = (electionId: number, mappingGroupId: number | null) => send<Election>('PUT', `/elections/${electionId}/mapping-group`, { mappingGroupId });
 
 /** Adds a URL when urlId is null, otherwise saves a new version of it. */
 export const saveUrl = (urlId: number | null, request: SaveUrl) => (urlId === null ?

@@ -4,6 +4,7 @@ import { Helmet } from 'react-helmet-async';
 import { useNavigate, useParams } from 'react-router';
 import { renderLog } from '../common/utils/logging';
 import numberWithCommas from '../common/utils/numberWithCommas';
+import CaptureElections from '../components/Elections/CaptureElections';
 import { setShowStartRunModal } from '../components/Navigation/AppModals';
 import { mono } from '../components/Style/textStyles';
 import Empty from '../components/Widgets/Empty';
@@ -70,6 +71,8 @@ export default function CapturePage () {
         />
         <ErrorText text={c.errorText} />
       </Paper>
+
+      <CaptureElections capture={c} />
 
       <Typography variant="h2">Normalizations of this retrieve</Typography>
       {passes.length === 0 ? <Empty>None yet.</Empty> : (

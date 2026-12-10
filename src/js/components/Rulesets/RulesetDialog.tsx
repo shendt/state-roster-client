@@ -1,14 +1,18 @@
 import Add from '@mui/icons-material/Add';
 import Close from '@mui/icons-material/Close';
 import DeleteOutline from '@mui/icons-material/DeleteOutlineOutlined';
+import DragIndicator from '@mui/icons-material/DragIndicator';
 import MoreVert from '@mui/icons-material/MoreVert';
 import { Alert, Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControl, FormControlLabel, IconButton, InputLabel, Menu, MenuItem, Select, Table, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type DragEvent } from 'react';
 import { renderLog } from '../../common/utils/logging';
-import type { Ruleset, RulesetSummary, SampleResult, TransformKind, TransformParam, TransformStep } from '../../react-query/apiTypes';
+import type { Ruleset, RulesetSummary, TransformKind, TransformParam, TransformStep } from '../../react-query/apiTypes';
 import { createRuleset, setRulesetActive, tryRuleset, updateRuleset, useApi } from '../../react-query/RosterQuery';
+import { moveRow, nextId, replaceImported, type SampleRow } from '../../utils/rulesetUtils';
 import Pending from '../Widgets/Pending';
+import RulesetRuns from './RulesetRuns';
+import SelectSampleDataDialog from './SelectSampleDataDialog';
 
 // regex_replace shows as "Regex replace".
 const transformLabel = (name: string) => name.charAt(0).toUpperCase() + name.slice(1).replace(/_/g, ' ');
@@ -24,9 +28,6 @@ const paramLabel = (name: string) => transformLabel(name.replace(/[A-Z]/g, (c) =
 
 // A param that defaults to true or false gets a checkbox.
 const isFlag = (p: TransformParam) => p.default === 'true' || p.default === 'false';
-
-// A row of the "Selected Rules Applied" table. result is null until the rules are processed.
-interface Sample { id: number; before: string; result: SampleResult | null; custom: boolean }
 
 // The API's limit per request.
 const MAX_SAMPLES = 1000;
@@ -44,22 +45,23 @@ function stepRule (step: TransformStep, index: number): Rule {
 }
 
 // Without a rulesetId the dialog adds a new ruleset, with one it edits that ruleset. sampleValues fills the
-// importing data column.
-export interface RulesetPreset { rulesetId?: number; sampleValues?: string[] }
+// importing data column, and sampleStateCode names the state they came from.
+export interface RulesetPreset { rulesetId?: number; sampleValues?: string[]; sampleStateCode?: string }
 
 /** The "Add Ruleset" or "Edit Ruleset" dialog. */
 export default function RulesetDialog ({ preset, onClose }: { preset: RulesetPreset; onClose: () => void }) {
   renderLog('RulesetDialog');
   const sampleValues = preset.sampleValues ?? [];
-  if (preset.rulesetId === undefined) return <RulesetForm sampleValues={sampleValues} onClose={onClose} />;
-  return <SavedRulesetForm rulesetId={preset.rulesetId} sampleValues={sampleValues} onClose={onClose} />;
+  const sampleStateCode = preset.sampleStateCode ?? null;
+  if (preset.rulesetId === undefined) return <RulesetForm sampleValues={sampleValues} sampleStateCode={sampleStateCode} onClose={onClose} />;
+  return <SavedRulesetForm rulesetId={preset.rulesetId} sampleValues={sampleValues} sampleStateCode={sampleStateCode} onClose={onClose} />;
 }
 
-function SavedRulesetForm ({ rulesetId, sampleValues, onClose }: { rulesetId: number; sampleValues: string[]; onClose: () => void }) {
+function SavedRulesetForm ({ rulesetId, sampleValues, sampleStateCode, onClose }: { rulesetId: number; sampleValues: string[]; sampleStateCode: string | null; onClose: () => void }) {
   renderLog('SavedRulesetForm');
   const ruleset = useApi<Ruleset>(`/rulesets/${rulesetId}`);
   // useApi keeps showing the previous ruleset while a new one loads.
-  if (ruleset.data?.rulesetId === rulesetId) return <RulesetForm saved={ruleset.data} sampleValues={sampleValues} onClose={onClose} />;
+  if (ruleset.data?.rulesetId === rulesetId) return <RulesetForm saved={ruleset.data} sampleValues={sampleValues} sampleStateCode={sampleStateCode} onClose={onClose} />;
   return (
     <Dialog open onClose={onClose} maxWidth="sm" fullWidth>
       <DialogTitle sx={titleSx}>Edit Ruleset</DialogTitle>
@@ -68,12 +70,15 @@ function SavedRulesetForm ({ rulesetId, sampleValues, onClose }: { rulesetId: nu
   );
 }
 
-function RulesetForm ({ saved, sampleValues, onClose }: { saved?: Ruleset; sampleValues: string[]; onClose: () => void }) {
+interface FormProps { saved?: Ruleset; sampleValues: string[]; sampleStateCode: string | null; onClose: () => void }
+
+function RulesetForm ({ saved, sampleValues, sampleStateCode, onClose }: FormProps) {
   renderLog('RulesetForm');
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const [name, setName] = useState(saved?.name ?? '');
   const [description, setDescription] = useState(saved?.description ?? '');
   const [rules, setRules] = useState<Rule[]>(() => (saved?.steps ?? []).map(stepRule));
+  const [dragging, setDragging] = useState<number | null>(null);
   const transforms = useApi<TransformKind[]>('/transforms');
   const choices = (transforms.data ?? []).filter((t) => t.name !== 'passthrough');
   const paramsOf = (rule: Rule) => (rule.transformation === RULESET ? [] : choices.find((t) => t.name === rule.transformation)?.params ?? []);
@@ -86,7 +91,9 @@ function RulesetForm ({ saved, sampleValues, onClose }: { saved?: Ruleset; sampl
   const [saveRefusal, setSaveRefusal] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const [samples, setSamples] = useState<Sample[]>(() => sampleValues.map((before, i) => ({ id: i + 1, before, result: null, custom: false })));
+  const [samples, setSamples] = useState<SampleRow[]>(() => sampleValues.map((before, i) => ({ id: i + 1, before, result: null, custom: false })));
+  const [sampleState, setSampleState] = useState(sampleStateCode);
+  const [choosingSamples, setChoosingSamples] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
 
@@ -98,9 +105,8 @@ function RulesetForm ({ saved, sampleValues, onClose }: { saved?: Ruleset; sampl
     setRefusal(null);
   }
 
-  // New rows go last, so the last id plus one is never in use.
   function addRule () {
-    setRules((r) => [...r, { id: (r.at(-1)?.id ?? 0) + 1, transformation: '', rulesetId: null, params: {} }]);
+    setRules((r) => [...r, { id: nextId(r), transformation: '', rulesetId: null, params: {} }]);
     clearResults();
   }
 
@@ -114,12 +120,43 @@ function RulesetForm ({ saved, sampleValues, onClose }: { saved?: Ruleset; sampl
     clearResults();
   }
 
+  function startDrag (e: DragEvent<HTMLElement>, id: number) {
+    // The handle is what's dragged, but the whole row should follow the pointer.
+    const row = e.currentTarget.closest('[data-rule]');
+    if (row) e.dataTransfer.setDragImage(row, 16, 16);
+    // Firefox only starts a drag that carries some data.
+    e.dataTransfer.setData('text/plain', String(id));
+    e.dataTransfer.effectAllowed = 'move';
+    setDragging(id);
+  }
+
+  function dragOver (e: DragEvent<HTMLElement>, target: Rule) {
+    if (dragging === null) return;
+    e.preventDefault();
+    const box = e.currentTarget.getBoundingClientRect();
+    setRules((r) => moveRow(r, dragging, target.id, e.clientY > box.top + box.height / 2));
+  }
+
+  // The order changes what the rules produce, so the old results no longer apply.
+  function endDrag () {
+    setDragging(null);
+    clearResults();
+  }
+
   function setParam (rule: Rule, param: string, value: string) {
     updateRule(rule.id, { params: { ...rule.params, [param]: value } });
   }
 
   function addSample () {
-    setSamples((s) => [...s, { id: (s.at(-1)?.id ?? 0) + 1, before: '', result: null, custom: true }]);
+    setSamples((s) => [...s, { id: nextId(s), before: '', result: null, custom: true }]);
+  }
+
+  // Replaces the imported sample data, keeping the values typed in by hand.
+  function chooseSamples (stateCode: string, values: string[]) {
+    setSampleState(stateCode);
+    setSamples((s) => replaceImported(s, values));
+    setRefusal(null);
+    setChoosingSamples(false);
   }
 
   function setBefore (id: number, before: string) {
@@ -220,30 +257,38 @@ function RulesetForm ({ saved, sampleValues, onClose }: { saved?: Ruleset; sampl
     <Dialog open onClose={onClose} maxWidth="sm" fullWidth>
       <DialogTitle sx={titleSx}>
         {saved ? 'Edit Ruleset' : 'Add Ruleset'}
-        <Tooltip title="More">
-          <IconButton aria-haspopup="menu" onClick={(e) => setMenuAnchor(e.currentTarget)}>
-            <MoreVert />
-          </IconButton>
-        </Tooltip>
+        {/* Its actions need a saved ruleset, so Add Ruleset has no menu. */}
+        {saved && (
+          <Tooltip title="More">
+            <IconButton aria-haspopup="menu" onClick={(e) => setMenuAnchor(e.currentTarget)}>
+              <MoreVert />
+            </IconButton>
+          </Tooltip>
+        )}
         <Tooltip title="Close">
           <IconButton onClick={onClose} sx={{ ml: 'auto' }}>
             <Close />
           </IconButton>
         </Tooltip>
       </DialogTitle>
-      <Menu anchorEl={menuAnchor} open={Boolean(menuAnchor)} onClose={() => setMenuAnchor(null)}>
-        {saved && [
-          <MenuItem key="archive" disabled={saving} onClick={() => setArchived(saved.rulesetId, saved.isActive)}>{saved.isActive ? 'Archive' : 'Unarchive'}</MenuItem>,
-          <MenuItem key="duplicate" disabled={saving} onClick={() => duplicate(saved)}>Duplicate</MenuItem>,
-        ]}
-      </Menu>
+      {saved && (
+        <Menu anchorEl={menuAnchor} open={Boolean(menuAnchor)} onClose={() => setMenuAnchor(null)}>
+          <MenuItem disabled={saving} onClick={() => setArchived(saved.rulesetId, saved.isActive)}>{saved.isActive ? 'Archive' : 'Unarchive'}</MenuItem>
+          <MenuItem disabled={saving} onClick={() => duplicate(saved)}>Duplicate</MenuItem>
+        </Menu>
+      )}
       <Divider />
       <DialogContent>
         <TextField label="Name Ruleset" value={name} onChange={(e) => setName(e.target.value)} fullWidth sx={{ mt: 1 }} />
         <TextField label="Description" value={description} onChange={(e) => setDescription(e.target.value)} fullWidth multiline minRows={3} sx={{ mt: 3 }} />
         {rules.map((rule, i) => (
-          <Box key={rule.id} sx={{ mt: 2 }}>
+          <Box key={rule.id} data-rule sx={{ mt: 2, opacity: dragging === rule.id ? 0.4 : 1 }} onDragOver={(e) => dragOver(e, rule)} onDrop={(e) => e.preventDefault()}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+              <Tooltip title="Drag to reorder">
+                <Box draggable onDragStart={(e) => startDrag(e, rule.id)} onDragEnd={() => endDrag()} sx={{ display: 'flex', color: 'text.secondary', cursor: 'grab', ml: -1 }}>
+                  <DragIndicator />
+                </Box>
+              </Tooltip>
               <Typography sx={{ fontWeight: 500, minWidth: 24 }}>{i + 1}</Typography>
               <FormControl size="small" fullWidth>
                 <InputLabel id={`rule-${rule.id}-transformation`}>Transformation</InputLabel>
@@ -283,7 +328,7 @@ function RulesetForm ({ saved, sampleValues, onClose }: { saved?: Ruleset; sampl
             </Box>
             {paramsOf(rule).length > 0 && (
             // Lines up with the Transformation dropdown.
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 2, mt: 1.5, ml: 5 }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 2, mt: 1.5, ml: 9 }}>
               {paramsOf(rule).map((p) => (isFlag(p) ? (
                 <FormControlLabel
                   key={p.name}
@@ -310,7 +355,10 @@ function RulesetForm ({ saved, sampleValues, onClose }: { saved?: Ruleset; sampl
         {rules.some((r) => r.transformation === RULESET) && !rulesets.data && <Pending query={rulesets} />}
         <Button startIcon={<Add />} onClick={() => addRule()} sx={{ mt: 2 }}>Add Rule</Button>
 
-        <Typography sx={{ fontWeight: 500, mt: 3, mb: 1 }}>Selected Rules Applied</Typography>
+        <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 2, mt: 3, mb: 1 }}>
+          <Typography sx={{ fontWeight: 500 }}>{sampleState ? `Sample Data - ${sampleState}` : 'Sample Data'}</Typography>
+          <Button size="small" onClick={() => setChoosingSamples(true)} sx={{ textTransform: 'none', fontWeight: 500 }}>Choose different sample data</Button>
+        </Box>
         <Box sx={{ overflowX: 'auto' }}>
           <Table size="small">
             <TableHead><TableRow><TableCell>Importing Data (before rules)</TableCell><TableCell>After Rules</TableCell></TableRow></TableHead>
@@ -342,11 +390,13 @@ function RulesetForm ({ saved, sampleValues, onClose }: { saved?: Ruleset; sampl
         </Box>
         {saveRefusal && <Alert severity="error" sx={{ mt: 3 }}>{saveRefusal}</Alert>}
         {notice && <Alert severity="success" sx={{ mt: 3 }} onClose={() => setNotice(null)}>{notice}</Alert>}
+        {saved && <RulesetRuns rulesetId={saved.rulesetId} />}
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5 }}>
-        <Button onClick={onClose}>Cancel</Button>
         <Button variant="contained" onClick={() => save()} disabled={saveBlocked}>{saving ? 'Saving…' : 'Save'}</Button>
+        <Button onClick={onClose}>Cancel</Button>
       </DialogActions>
+      {choosingSamples && <SelectSampleDataDialog rulesetName={name} initialStateCode={sampleState} onChoose={(stateCode, values) => chooseSamples(stateCode, values)} onClose={() => setChoosingSamples(false)} />}
     </Dialog>
   );
 }

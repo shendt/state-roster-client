@@ -81,8 +81,8 @@ export default function StateUrls ({ code, name, sources }: { code: string; name
             {refusal && <Alert severity="error" sx={{ mt: 2 }}>{refusal}</Alert>}
           </DialogContent>
           <DialogActions sx={{ px: 3, pb: 2 }}>
-            <Button onClick={() => setDeleting(null)}>Cancel</Button>
             <Button variant="contained" color="error" disabled={sending} onClick={() => confirmDelete()}>{sending ? 'Deleting…' : 'Delete'}</Button>
+            <Button onClick={() => setDeleting(null)}>Cancel</Button>
           </DialogActions>
         </Dialog>
       )}
