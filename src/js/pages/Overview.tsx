@@ -2,6 +2,7 @@ import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Icon
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import SearchIcon from '@mui/icons-material/Search';
 import Sync from '@mui/icons-material/Sync';
+import styled from 'styled-components';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Helmet } from 'react-helmet-async';
@@ -18,7 +19,7 @@ import { useApi } from '../react-query/RosterQuery';
 import { isActive, kindLabel } from '../utils/runUtils';
 import { duration } from '../utils/timeAndSizeFormat';
 
-export default function Overview () {
+export default function Overview() {
   renderLog('Overview');
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
@@ -36,37 +37,51 @@ export default function Overview () {
       <PageHeader
         title="National – US States"
         actions={(
-          <Tooltip title="Refresh">
-            <IconButton onClick={() => queryClient.invalidateQueries()} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, width: 52, height: 52 }}>
-              <Sync sx={{ fontSize: 30 }} />
-            </IconButton>
-          </Tooltip>
+          <RefreshButton>
+            <Tooltip title="Refresh">
+              <IconButton onClick={() => queryClient.invalidateQueries()}>
+                <Sync sx={{ fontSize: 30 }} />
+              </IconButton>
+            </Tooltip>
+          </RefreshButton>
         )}
       />
 
-      <TextField
+      <StateFilter
+        $hasSearch={Boolean(search)}
         placeholder="Filtering by State"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        sx={{ width: 640, maxWidth: '100%', mb: 2.5 }}
-        slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchIcon /></InputAdornment>, sx: { fontStyle: search ? 'normal' : 'italic' } } }}
+        slotProps={{
+          input: {
+            startAdornment: (
+              <InputAdornment position="start">
+                <SearchIcon />
+              </InputAdornment>
+            ),
+          },
+        }}
       />
 
-      <Stack direction="row" spacing={1.5} sx={{ mb: 2 }}>
-        <Button variant="outlined" size="large" onClick={() => setShowStartRunModal(true)}>Start a run</Button>
-      </Stack>
+      <TitleStack>
+        <Stack direction="row" spacing={1.5}>
+          <Button variant="outlined" size="large" onClick={() => setShowStartRunModal(true)}>Start a run</Button>
+        </Stack>
+      </TitleStack>
 
       {active.length > 0 && (
-        <Alert severity="info" icon={false} sx={{ mb: 2 }}>
+        <RunAlert severity="info" icon={false}>
           {active.map((j) => (
-            <Box key={j.jobId} sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-              <StatusText status={j.status} />
-              <To to={`/states/${j.stateCode}`}><b>{j.stateCode}</b></To> {kindLabel[j.kind].toLowerCase()}
-              {j.normalizeCaptureId && ` retrieve ${j.normalizeCaptureId}`}
-              {j.status === 'running' && <Typography component="span" color="text.secondary">, {duration(j.startedAt, null)} so far</Typography>}
-            </Box>
+            <RunAlertRow>
+              <Box key={j.jobId}>
+                <StatusText status={j.status} />
+                <To to={`/states/${j.stateCode}`}><b>{j.stateCode}</b></To> {kindLabel[j.kind].toLowerCase()}
+                {j.normalizeCaptureId && ` retrieve ${j.normalizeCaptureId}`}
+                {j.status === 'running' && <Typography component="span" color="text.secondary">, {duration(j.startedAt, null)} so far</Typography>}
+              </Box>
+            </RunAlertRow>
           ))}
-        </Alert>
+        </RunAlert>
       )}
 
       {!states.data ? <Pending query={states} /> : (
@@ -86,19 +101,72 @@ export default function Overview () {
               {implemented.map((s) => <StateRow key={s.code} state={s} onStart={() => setShowStartRunModal(true, { stateCode: s.code })} />)}
             </TableBody>
           </Table>
-          {shown.length === 0 && <Typography color="text.secondary" sx={{ py: 2 }}>No state matches “{search}”.</Typography>}
+          {shown.length === 0 && <NoMatchesTypography>No state matches “{search}”.</NoMatchesTypography>}
           {unimplemented.length > 0 && (
-            <Accordion variant="outlined" disableGutters sx={{ mt: 4, '&::before': { display: 'none' } }}>
+            <StatesAccordion variant="outlined" disableGutters>
               <AccordionSummary expandIcon={<ExpandMore />}>
                 <Typography variant="h3">{unimplemented.length} {unimplemented.length === 1 ? 'state' : 'states'} with no collector yet</Typography>
               </AccordionSummary>
               <AccordionDetails>
-                <Typography color="text.secondary" sx={{ lineHeight: 1.9 }}>{unimplemented.map((s) => s.name).join(', ')}</Typography>
+                <StatesTypography>{unimplemented.map((s) => s.name).join(', ')}</StatesTypography>
               </AccordionDetails>
-            </Accordion>
+            </StatesAccordion>
           )}
         </Box>
       )}
     </>
   );
 }
+
+
+const RefreshButton = styled('div')`
+  border: 1;
+  borderColor: 'divider';
+  borderRadius: 1;
+  width: 52;
+  height: 52;
+`;
+
+const StateFilter = styled(TextField) <{ $hasSearch: boolean }>`
+  width: 640px;
+  max-width: 100%;
+  margin-bottom: 20px;
+
+  & .MuiInputBase-input {
+    font-style: ${({ $hasSearch }) => ($hasSearch ? 'normal' : 'italic')};
+  }
+`;
+
+const TitleStack = styled('div')`
+  margin-bottom: 16px;
+`;
+
+const RunAlert = styled(Alert)`
+  margin-bottom: 16px;
+`;
+
+const RunAlertRow = styled('div')`
+  display: 'flex';
+  gap: 1;
+  alignItems: 'center';
+`;
+
+const StatesAccordion = styled(Accordion)`
+  margin-top: 32px;
+  
+  &::before {
+    display: none;
+  }
+`;
+
+const NoMatchesTypography = styled('Typography').attrs({
+  color: 'text.secondary',
+})`
+  padding: 16px 0;
+`;
+
+const StatesTypography = styled('Typography').attrs({
+  color: 'text.secondary',
+})`
+  lineHeight: 1.9;
+`;

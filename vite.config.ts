@@ -8,7 +8,19 @@ const api = { '/api': process.env.API_URL ?? 'http://localhost:5080' };
 
 export default defineConfig({
   // src/js/common is shared with WebApp, which builds with webpack. Some of its files (logging.js) use require().
-  plugins: [react(), commonjs()],
+  plugins: [react({
+    babel: {
+      plugins: [
+        [
+          'babel-plugin-styled-components',
+          {
+            displayName: true,
+            fileName: true,
+          },
+        ],
+      ],
+    },
+  }), commonjs()],
   server: { port: 5173, proxy: api },
   preview: { proxy: api },
   build: {
